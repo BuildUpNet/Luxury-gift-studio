@@ -76,11 +76,11 @@ router.post('/login', loginLimiter, async (req, res) => {
 
     console.log('Login successful for admin:', admin.username);
 
-    // Sign JWT (7 day expiry)
+    // Sign JWT (8 hour session expiry)
     const token = jwt.sign(
       { id: admin.id, username: admin.username, email: admin.email },
       JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: '8h' }
     );
 
     return res.json({

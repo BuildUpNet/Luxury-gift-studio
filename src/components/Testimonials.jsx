@@ -10,52 +10,15 @@ import { apiService } from '../services/api';
 import resolveImageUrl from '../utils/image';
 import { getCachedData, setCachedData, CACHE_KEYS } from '../utils/cache';
 
-const DEFAULT_TESTIMONIALS = [
-  {
-    id: 1,
-    customer_name: 'Diksha Goyal',
-    rating: 5,
-    review_text: 'The handcrafted luxury hampers from Modi Creations are beyond words! The presentation, packaging, and artisanal quality were simply breathtaking.',
-    occasion: 'Weddings',
-    city: 'Ambala',
-    company_name: 'Goyal Enterprises',
-    designation: 'Wedding Client',
-    is_featured: 1,
-    product_image_url: '/images/WhatsApp_Image_2026-11-12_at_4_10_48_PM__1_-1795416912377-524351897.jpeg'
-  },
-  {
-    id: 2,
-    customer_name: 'Rahul Sharma',
-    rating: 5,
-    review_text: 'Best quality Diwali and festive gifting hampers in Punjab. All our corporate clients praised the bespoke curation and timely express delivery.',
-    occasion: 'Diwali Gifting',
-    city: 'Patiala',
-    company_name: 'Prestige Global',
-    designation: 'Corporate Client',
-    is_featured: 1,
-    product_image_url: '/images/WhatsApp_Image_2026-11-12_at_4_10_48_PM__1_-1795429139496-100311008.jpeg'
-  },
-  {
-    id: 3,
-    customer_name: 'Kamal Kaur',
-    rating: 5,
-    review_text: 'Truly world-class service and bespoke designs. Modi Creations made our family celebrations extra memorable and elegant.',
-    occasion: 'Corporate Celebrations',
-    city: 'Ludhiana',
-    company_name: 'Kaur Studios',
-    designation: 'Festival Buyer',
-    is_featured: 1,
-    product_image_url: '/images/WhatsApp_Image_2026-11-12_at_4_10_37_PM__1_-1795429223941-632934054.jpeg'
-  }
-];
-
 export default function Testimonials() {
   const [testimonials, setTestimonials] = useState(() => {
     const cached = getCachedData(CACHE_KEYS.TESTIMONIALS, null);
-    if (Array.isArray(cached) && cached.length > 0) return cached;
-    return DEFAULT_TESTIMONIALS;
+    return Array.isArray(cached) ? cached : [];
   });
-  const [totalCount, setTotalCount] = useState(DEFAULT_TESTIMONIALS.length);
+  const [totalCount, setTotalCount] = useState(() => {
+    const cached = getCachedData(CACHE_KEYS.TESTIMONIALS, null);
+    return Array.isArray(cached) ? cached.length : 0;
+  });
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoveredCardIdx, setHoveredCardIdx] = useState(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
@@ -73,17 +36,18 @@ export default function Testimonials() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Load Featured Testimonials from Backend API
+  // Load Featured Testimonials from Backend API & keep synced on tab focus
   useEffect(() => {
     let isMounted = true;
     async function loadTestimonials() {
       try {
         const res = await apiService.getTestimonials({ featured: 1 });
-        if (res?.success && Array.isArray(res.testimonials) && res.testimonials.length > 0 && isMounted) {
+        if (res?.success && Array.isArray(res.testimonials) && isMounted) {
           setTestimonials(res.testimonials);
-          if (res.total_count !== undefined) {
-            setTotalCount(res.total_count);
-          }
+          setActiveIndex((prev) => (res.testimonials.length > 0 ? prev % res.testimonials.length : 0));
+          setTotalCount(
+            res.total_count !== undefined ? Number(res.total_count) : res.testimonials.length
+          );
           setCachedData(CACHE_KEYS.TESTIMONIALS, res.testimonials);
         }
       } catch (err) {
@@ -91,8 +55,19 @@ export default function Testimonials() {
       }
     }
     loadTestimonials();
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        loadTestimonials();
+      }
+    };
+    window.addEventListener('focus', loadTestimonials);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('focus', loadTestimonials);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, []);
 
@@ -150,6 +125,8 @@ export default function Testimonials() {
 
   if (total === 0) return null;
 
+  const safeActiveIndex = activeIndex % total;
+
   // For Desktop/Full Screen: Determine the 3 items to show centered: [left, center/active, right]
   const getVisibleCards = () => {
     if (total === 1) {
@@ -157,13 +134,13 @@ export default function Testimonials() {
     }
     if (total === 2) {
       return [
-        { item: testimonials[activeIndex], position: 'center', index: activeIndex },
-        { item: testimonials[(activeIndex + 1) % 2], position: 'right', index: (activeIndex + 1) % 2 }
+        { item: testimonials[safeActiveIndex], position: 'center', index: safeActiveIndex },
+        { item: testimonials[(safeActiveIndex + 1) % 2], position: 'right', index: (safeActiveIndex + 1) % 2 }
       ];
     }
-    const leftIdx = (activeIndex - 1 + total) % total;
-    const centerIdx = activeIndex;
-    const rightIdx = (activeIndex + 1) % total;
+    const leftIdx = (safeActiveIndex - 1 + total) % total;
+    const centerIdx = safeActiveIndex;
+    const rightIdx = (safeActiveIndex + 1) % total;
 
     return [
       { item: testimonials[leftIdx], position: 'left', index: leftIdx },
@@ -173,7 +150,7 @@ export default function Testimonials() {
   };
 
   const visibleCards = getVisibleCards();
-  const currentMobileCard = testimonials[activeIndex] || testimonials[0];
+  const currentMobileCard = testimonials[safeActiveIndex] || testimonials[0];
 
   return (
     <section

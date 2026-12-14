@@ -21,42 +21,9 @@ import resolveImageUrl from '../utils/image';
 import { formatTimeAgo } from '../utils/date';
 import { apiService } from '../services/api';
 
-const DEFAULT_TESTIMONIALS = [
-  {
-    id: 1,
-    customer_name: 'Diksha Goyal',
-    rating: 5,
-    review_text: 'The gift hampers from Modi Creations are beyond stunning! The packaging and attention to detail exceeded all expectations.',
-    occasion: 'Weddings',
-    city: 'Ambala',
-    is_featured: 1,
-    product_image_url: '/images/WhatsApp_Image_2026-11-12_at_4_10_48_PM__1_-1795416912377-524351897.jpeg'
-  },
-  {
-    id: 2,
-    customer_name: 'Rahul Sharma',
-    rating: 5,
-    review_text: 'Best quality Diwali gifting hampers. Our corporate clients were genuinely impressed with the curation.',
-    occasion: 'Diwali Gifting',
-    city: 'Patiala',
-    is_featured: 1,
-    product_image_url: '/images/WhatsApp_Image_2026-11-12_at_4_10_48_PM__1_-1795429139496-100311008.jpeg'
-  },
-  {
-    id: 3,
-    customer_name: 'Kamal Kaur',
-    rating: 5,
-    review_text: 'Affordable luxury at its finest. Timely delivery and bespoke personalized notes made it unforgettable.',
-    occasion: 'Corporate Celebrations',
-    city: 'Ludhiana',
-    is_featured: 1,
-    product_image_url: '/images/WhatsApp_Image_2026-11-12_at_4_10_37_PM__1_-1795429223941-632934054.jpeg'
-  }
-];
-
 export default function TestimonialsPage() {
-  const [testimonials, setTestimonials] = useState(DEFAULT_TESTIMONIALS);
-  const [isLoading, setIsLoading] = useState(false);
+  const [testimonials, setTestimonials] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedRating, setSelectedRating] = useState('all');
   const [selectedOccasion, setSelectedOccasion] = useState('all');
 
@@ -64,27 +31,39 @@ export default function TestimonialsPage() {
     let isMounted = true;
     window.scrollTo({ top: 0, behavior: 'instant' });
 
-    async function loadAllReviews() {
-      setIsLoading(true);
+    async function loadAllReviews(showLoader = false) {
+      if (showLoader && isMounted) setIsLoading(true);
       try {
         const res = await apiService.getTestimonials();
-        if (res?.success && Array.isArray(res.testimonials) && res.testimonials.length > 0) {
-          if (isMounted) setTestimonials(res.testimonials);
-        } else {
-          if (isMounted) setTestimonials(DEFAULT_TESTIMONIALS);
+        if (isMounted) {
+          if (res?.success && Array.isArray(res.testimonials)) {
+            setTestimonials(res.testimonials);
+          } else {
+            setTestimonials([]);
+          }
         }
       } catch (err) {
         console.error('Failed to load testimonials:', err);
-        if (isMounted) setTestimonials(DEFAULT_TESTIMONIALS);
+        if (isMounted) setTestimonials([]);
       } finally {
         if (isMounted) setIsLoading(false);
       }
     }
 
-    loadAllReviews();
+    loadAllReviews(true);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        loadAllReviews(false);
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       isMounted = false;
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, []);
 
@@ -159,7 +138,7 @@ export default function TestimonialsPage() {
               </p>
             </div>
 
-            {!isLoading && (
+            {!isLoading && testimonials.length > 0 && (
               <div className="shrink-0 bg-white rounded-2xl border border-[#E8DFD3] p-4 sm:p-5 shadow-xs flex items-center gap-4">
                 <div className="flex flex-col items-center justify-center pr-4 border-r border-stone-200">
                   <span className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 leading-none">
@@ -194,49 +173,51 @@ export default function TestimonialsPage() {
       </section>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div className="bg-white rounded-xl border border-[#E8DFD3] p-3.5 sm:p-4 mb-8 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none">
-            <button
-              type="button"
-              onClick={() => setSelectedOccasion('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition border whitespace-nowrap ${
-                selectedOccasion === 'all'
-                  ? 'bg-[#8B2635] text-white border-[#8B2635] shadow-2xs'
-                  : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              All Occasions
-            </button>
-            {occasionsList.map((occ) => (
+        {testimonials.length > 0 && (
+          <div className="bg-white rounded-xl border border-[#E8DFD3] p-3.5 sm:p-4 mb-8 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none">
               <button
-                key={occ}
                 type="button"
-                onClick={() => setSelectedOccasion(occ)}
+                onClick={() => setSelectedOccasion('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition border whitespace-nowrap ${
-                  selectedOccasion === occ
+                  selectedOccasion === 'all'
                     ? 'bg-[#8B2635] text-white border-[#8B2635] shadow-2xs'
                     : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
                 }`}
               >
-                {occ}
+                All Occasions
               </button>
-            ))}
-          </div>
+              {occasionsList.map((occ) => (
+                <button
+                  key={occ}
+                  type="button"
+                  onClick={() => setSelectedOccasion(occ)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition border whitespace-nowrap ${
+                    selectedOccasion === occ
+                      ? 'bg-[#8B2635] text-white border-[#8B2635] shadow-2xs'
+                      : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
+                  }`}
+                >
+                  {occ}
+                </button>
+              ))}
+            </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-            <span className="text-xs text-stone-500 font-medium">Rating:</span>
-            <select
-              value={selectedRating}
-              onChange={(e) => setSelectedRating(e.target.value)}
-              className="text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 text-stone-800 focus:outline-none focus:border-[#8B2635] cursor-pointer shadow-2xs"
-            >
-              <option value="all">All Star Ratings</option>
-              <option value="5">5 Stars only</option>
-              <option value="4">4 Stars</option>
-              <option value="3">3 Stars</option>
-            </select>
+            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+              <span className="text-xs text-stone-500 font-medium">Rating:</span>
+              <select
+                value={selectedRating}
+                onChange={(e) => setSelectedRating(e.target.value)}
+                className="text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 text-stone-800 focus:outline-none focus:border-[#8B2635] cursor-pointer shadow-2xs"
+              >
+                <option value="all">All Star Ratings</option>
+                <option value="5">5 Stars only</option>
+                <option value="4">4 Stars</option>
+                <option value="3">3 Stars</option>
+              </select>
+            </div>
           </div>
-        </div>
+        )}
 
         {isLoading && (
           <div className="py-24 text-center">
@@ -246,7 +227,29 @@ export default function TestimonialsPage() {
           </div>
         )}
 
-        {!isLoading && filteredList.length === 0 && (
+        {!isLoading && testimonials.length === 0 && (
+          <div className="bg-white rounded-2xl border border-[#E8DFD3] p-12 text-center max-w-md mx-auto my-6 shadow-2xs">
+            <div className="w-12 h-12 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center mx-auto mb-3">
+              <MessageSquare className="w-6 h-6" />
+            </div>
+            <h3 className="font-serif text-base font-bold text-stone-900 mb-1">
+              No client reviews yet
+            </h3>
+            <p className="text-xs text-stone-500 mb-5">
+              Verified client testimonials will appear here once added from the admin panel.
+            </p>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-semibold text-white transition shadow-xs no-underline"
+              style={{ backgroundColor: '#8B2635' }}
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Home</span>
+            </Link>
+          </div>
+        )}
+
+        {!isLoading && testimonials.length > 0 && filteredList.length === 0 && (
           <div className="bg-white rounded-2xl border border-[#E8DFD3] p-12 text-center max-w-md mx-auto my-6 shadow-2xs">
             <div className="w-12 h-12 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center mx-auto mb-3">
               <MessageSquare className="w-6 h-6" />

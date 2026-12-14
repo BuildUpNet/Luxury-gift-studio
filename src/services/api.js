@@ -1,3 +1,5 @@
+import { getAdminToken, notifyAdminAuthExpired } from '../utils/adminAuthStorage';
+
 // API Base URL dynamically resolved from environment variable with relative path fallback.
 // In Vite dev mode or production build, when VITE_API_URL is omitted or empty, relative paths (e.g. /api/...)
 // are used so Vite proxy (in dev) or same-origin Express / reverse proxy (in prod) handle requests seamlessly.
@@ -17,7 +19,7 @@ export async function apiClient(endpoint, options = {}) {
   };
 
   // If token is stored, automatically attach Bearer auth header unless overridden
-  const token = localStorage.getItem('giftstudio_admin_token');
+  const token = getAdminToken();
   if (token && !headers['Authorization']) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -32,11 +34,8 @@ export async function apiClient(endpoint, options = {}) {
     headers
   });
 
-  if (response.status === 401) {
-    if (url.includes('/api/admin') && !url.includes('/login')) {
-      localStorage.removeItem('giftstudio_admin_token');
-      localStorage.removeItem('giftstudio_admin_user');
-    }
+  if ((response.status === 401 || response.status === 403) && !url.includes('/api/admin/login') && token) {
+    notifyAdminAuthExpired();
   }
 
   let data;
@@ -152,9 +151,13 @@ export const apiService = {
     if (params.minRating) searchParams.append('minRating', params.minRating);
     if (params.featured !== undefined) searchParams.append('featured', params.featured);
     const queryString = searchParams.toString();
-    return apiClient(`${API_ENDPOINTS.TESTIMONIALS}${queryString ? `?${queryString}` : ''}`);
+    return apiClient(`${API_ENDPOINTS.TESTIMONIALS}${queryString ? `?${queryString}` : ''}`, {
+      cache: 'no-store'
+    });
   },
-  getTestimonialById: (id) => apiClient(API_ENDPOINTS.TESTIMONIALS_BY_ID(id)),
+  getTestimonialById: (id) => apiClient(API_ENDPOINTS.TESTIMONIALS_BY_ID(id), {
+    cache: 'no-store'
+  }),
   createTestimonial: (data) => apiClient(API_ENDPOINTS.TESTIMONIALS, {
     method: 'POST',
     body: JSON.stringify(data)
@@ -166,7 +169,9 @@ export const apiService = {
   deleteTestimonial: (id) => apiClient(API_ENDPOINTS.TESTIMONIALS_BY_ID(id), {
     method: 'DELETE'
   }),
-  getTestimonialsSettings: () => apiClient('/api/testimonials/settings/all'),
+  getTestimonialsSettings: () => apiClient('/api/testimonials/settings/all', {
+    cache: 'no-store'
+  }),
   updateTestimonialsSettings: (data) => apiClient('/api/testimonials/settings/all', {
     method: 'PUT',
     body: JSON.stringify(data)

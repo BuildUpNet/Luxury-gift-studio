@@ -28,14 +28,19 @@ async function ensureTestimonialsTable() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    // Ensure missing columns exist in testimonials table
-    try {
-      await dbPool.query(`ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS company_name varchar(150) DEFAULT NULL`);
-      await dbPool.query(`ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS designation varchar(150) DEFAULT NULL`);
-      await dbPool.query(`ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS is_featured tinyint(1) NOT NULL DEFAULT '1'`);
-      await dbPool.query(`ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS sort_order int NOT NULL DEFAULT '0'`);
-    } catch {
-      // Ignore if columns already exist or IF NOT EXISTS not supported
+    // Ensure missing columns exist on both MySQL and MariaDB
+    const missingColumnStatements = [
+      'ALTER TABLE testimonials ADD COLUMN company_name varchar(150) DEFAULT NULL',
+      'ALTER TABLE testimonials ADD COLUMN designation varchar(150) DEFAULT NULL',
+      "ALTER TABLE testimonials ADD COLUMN is_featured tinyint(1) NOT NULL DEFAULT '1'",
+      "ALTER TABLE testimonials ADD COLUMN sort_order int NOT NULL DEFAULT '0'"
+    ];
+    for (const stmt of missingColumnStatements) {
+      try {
+        await dbPool.query(stmt);
+      } catch {
+        // Ignore if column already exists
+      }
     }
 
     await dbPool.query(`
@@ -65,6 +70,7 @@ ensureTestimonialsTable();
 // 1. GET /api/testimonials (Public - List all testimonials)
 // -------------------------------------------------------------
 router.get('/', async (req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   try {
     const { limit, minRating, featured } = req.query;
 
@@ -115,7 +121,7 @@ router.get('/', async (req, res, next) => {
       const [dbRows] = await dbPool.query(query, params);
       rows = dbRows || [];
       const [countRows] = await dbPool.query('SELECT COUNT(*) as total FROM testimonials');
-      totalCount = countRows[0]?.total || rows.length;
+      totalCount = Number(countRows[0]?.total ?? 0);
     } catch (dbErr) {
       console.warn('Fallback query for testimonials:', dbErr.message);
       try {
@@ -151,6 +157,7 @@ router.get('/', async (req, res, next) => {
 // 1b. GET & PUT /api/testimonials/settings/all
 // -------------------------------------------------------------
 router.get('/settings/all', async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   try {
     const [rows] = await dbPool.query('SELECT * FROM testimonial_settings WHERE id = 1 LIMIT 1');
     res.json({
@@ -186,6 +193,7 @@ router.put('/settings/all', authenticateToken, async (req, res) => {
 // 2. GET /api/testimonials/:id (Public - Single testimonial)
 // -------------------------------------------------------------
 router.get('/:id', async (req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   try {
     const { id } = req.params;
     const [rows] = await dbPool.query(

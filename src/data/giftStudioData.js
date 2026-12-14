@@ -49,27 +49,6 @@ export const CELEBRITIES = [
   }
 ];
 
-export const TESTIMONIALS = [
-  {
-    quote: "Incredible array of hampers and experiences with an assured personal touch.",
-    author: "Sonam K. Ahuja",
-    location: "Mumbai, India",
-    stars: 5
-  },
-  {
-    quote: "Modi Creations is World Class! Exquisite curation of gourmet and luxury decor.",
-    author: "Suhel Seth",
-    location: "Mumbai, India",
-    stars: 5
-  },
-  {
-    quote: "Modi Creations helps you express the extra love and effort for your loved ones.",
-    author: "Anamika Khanna",
-    location: "Mumbai, India",
-    stars: 5
-  }
-];
-
 export const HAMPER_BUILDER_OPTIONS = {
   boxes: [
     { id: "box-1", name: "Mighty Celebration Trunk", price: 2499, image: "/images/gift_logo.jpeg", desc: "Handcrafted velvet trunk with vintage brass latch" },

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Trash2, Edit3, AlertCircle, X, Save, Upload, Image as ImageIcon, ChevronUp, ChevronDown, FolderTree } from '../../components/FaIcons';
 import { API_URLS } from '../../config/api';
+import { getAdminToken } from '../../utils/adminAuthStorage';
 
 const NAVBAR_LIMIT = 10;
 
@@ -33,7 +34,7 @@ export default function CategoriesPage() {
       setIsLoading(true);
       setError('');
 
-      const token = localStorage.getItem('giftstudio_admin_token');
+      const token = getAdminToken();
       const response = await fetch(API_URLS.getCategories(), {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
@@ -155,7 +156,7 @@ export default function CategoriesPage() {
     );
 
     try {
-      const token = localStorage.getItem('giftstudio_admin_token');
+      const token = getAdminToken();
       await Promise.all([
         fetch(API_URLS.updateCategory(currentItem.id), {
           method: 'PUT',
@@ -209,7 +210,7 @@ export default function CategoriesPage() {
 
     try {
       setIsUploadingImage(true);
-      const token = localStorage.getItem('giftstudio_admin_token');
+      const token = getAdminToken();
       const formData = new FormData();
       formData.append('image', file);
 
@@ -243,7 +244,7 @@ export default function CategoriesPage() {
     );
 
     try {
-      const token = localStorage.getItem('giftstudio_admin_token');
+      const token = getAdminToken();
       const response = await fetch(API_URLS.updateCategory(category.id), {
         method: 'PUT',
         headers: {
@@ -291,7 +292,7 @@ export default function CategoriesPage() {
 
     try {
       setIsSubmitting(true);
-      const token = localStorage.getItem('giftstudio_admin_token');
+      const token = getAdminToken();
       if (!token) throw new Error('Authentication required');
 
       const payload = {
@@ -345,7 +346,7 @@ export default function CategoriesPage() {
     if (!confirm(`Are you sure you want to delete "${category.name}"?`)) return;
 
     try {
-      const token = localStorage.getItem('giftstudio_admin_token');
+      const token = getAdminToken();
       if (!token) throw new Error('Authentication required');
 
       const response = await fetch(API_URLS.getCategoryById(category.id), {

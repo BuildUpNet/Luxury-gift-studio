@@ -61,12 +61,12 @@ export default function Footer() {
               </div>
             </Link>
 
-            <div className="flex items-center gap-2 pt-1">
-              <h3 className="text-white text-base font-semibold tracking-wide m-0">
+            <div className="pt-1">
+              <Link
+                to="/company-profile"
+                className="inline-block text-white hover:text-[#D4AF37] transition-colors duration-200 text-base font-semibold tracking-wide no-underline"
+              >
                 Company's Profile
-              </h3>
-              <Link to="/company-profile" className="text-xs text-[#D4AF37] hover:underline font-medium no-underline">
-                (Read More →)
               </Link>
             </div>
 
@@ -207,8 +207,16 @@ export default function Footer() {
           <p className="m-0">
             © {new Date().getFullYear()} {STORE_INFO.name}. All Rights Reserved.
           </p>
-          <p className="m-0 text-[#666]">
-            Crafted with excellence.
+          <p className="m-0 text-[#8a8a8a]">
+            Designed &amp; Developed by{' '}
+            <a
+              href="https://buildupnet.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#D4AF37] hover:underline font-medium no-underline"
+            >
+              BuildUpNet
+            </a>
           </p>
         </div>
       </div>

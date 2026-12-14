@@ -1,37 +1,73 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  ADMIN_AUTH_EXPIRED_EVENT,
+  clearAdminSession,
+  getAdminToken,
+  getAdminUser,
+  setAdminSession
+} from '../utils/adminAuthStorage';
 
 const AdminAuthContext = createContext(null);
 
-const TOKEN_KEY = 'giftstudio_admin_token';
-const USER_KEY = 'giftstudio_admin_user';
-
 export function AdminAuthProvider({ children }) {
-  const [token, setToken] = useState(() => {
-    try {
-      return localStorage.getItem(TOKEN_KEY) || null;
-    } catch {
-      return null;
-    }
-  });
+  const [token, setToken] = useState(() => getAdminToken());
+  const [adminUser, setAdminUser] = useState(() => getAdminUser());
+  const [isLoading, setIsLoading] = useState(() => Boolean(getAdminToken()));
 
-  const [adminUser, setAdminUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(USER_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const clearLocalAuthState = useCallback(() => {
+    clearAdminSession();
+    setToken(null);
+    setAdminUser(null);
+  }, []);
 
-  const [isLoading] = useState(false);
+  // Verify stored session token against backend on initial mount
+  useEffect(() => {
+    let isMounted = true;
+    const currentToken = getAdminToken();
+    if (!currentToken) {
+      clearLocalAuthState();
+      setIsLoading(false);
+      return;
+    }
+
+    async function verifySession() {
+      try {
+        const res = await fetch('/api/admin/verify', {
+          headers: { Authorization: `Bearer ${currentToken}` },
+          cache: 'no-store'
+        });
+        if (!res.ok) {
+          if (isMounted) clearLocalAuthState();
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!data?.success && isMounted) {
+          clearLocalAuthState();
+        }
+      } catch {
+        // Keep current session on transient network error; API calls enforce server auth
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+
+    verifySession();
+    return () => {
+      isMounted = false;
+    };
+  }, [clearLocalAuthState]);
+
+  // Listen for 401/403 session expiration events from API calls
+  useEffect(() => {
+    const handleExpired = () => {
+      clearLocalAuthState();
+    };
+    window.addEventListener(ADMIN_AUTH_EXPIRED_EVENT, handleExpired);
+    return () => window.removeEventListener(ADMIN_AUTH_EXPIRED_EVENT, handleExpired);
+  }, [clearLocalAuthState]);
 
   const persistAuth = (newToken, newUser) => {
-    try {
-      localStorage.setItem(TOKEN_KEY, newToken);
-      localStorage.setItem(USER_KEY, JSON.stringify(newUser));
-      document.cookie = `giftstudio_admin_token=${newToken}; path=/; max-age=86400; SameSite=Lax`;
-    } catch {}
-
+    setAdminSession(newToken, newUser);
     setToken(newToken);
     setAdminUser(newUser);
   };
@@ -107,14 +143,7 @@ export function AdminAuthProvider({ children }) {
       await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
     } catch {}
 
-    try {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
-      document.cookie = 'giftstudio_admin_token=; path=/; max-age=0; SameSite=Lax';
-    } catch {}
-
-    setToken(null);
-    setAdminUser(null);
+    clearLocalAuthState();
   };
 
   return (
