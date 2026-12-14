@@ -41,7 +41,7 @@ export async function apiClient(endpoint, options = {}) {
   let data;
   try {
     data = await response.json();
-  } catch (err) {
+  } catch {
     data = { success: response.ok, message: response.statusText };
   }
 

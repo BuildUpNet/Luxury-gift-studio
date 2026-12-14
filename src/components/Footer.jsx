@@ -5,6 +5,8 @@ import { STORE_INFO } from '../data/giftStudioData';
 import { apiService } from '../services/api';
 import { getCachedData, CACHE_KEYS } from '../utils/cache';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const DEFAULT_SETTINGS = {
   facebook_url: 'https://www.facebook.com/share/1JdovZsxve/?mibextid=wwXIfr',
   whatsapp_url: 'https://wa.me/919855840007',
@@ -26,7 +28,7 @@ export default function Footer() {
         if (res?.success && res?.settings && isMounted) {
           setStoreSettings(res.settings);
         }
-      } catch (err) {
+      } catch {
         // Fallback silently to cached / default settings
       }
     };
@@ -205,7 +207,7 @@ export default function Footer() {
       <div className="bg-[#181818] py-4 border-t border-[#2a2a2a] text-xs text-[#737373]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <p className="m-0">
-            © {new Date().getFullYear()} {STORE_INFO.name}. All Rights Reserved.
+            © {CURRENT_YEAR} {STORE_INFO.name}. All Rights Reserved.
           </p>
           <p className="m-0 text-[#8a8a8a]">
             Designed &amp; Developed by{' '}

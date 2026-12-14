@@ -69,7 +69,7 @@ ensureTestimonialsTable();
 // -------------------------------------------------------------
 // 1. GET /api/testimonials (Public - List all testimonials)
 // -------------------------------------------------------------
-router.get('/', async (req, res, next) => {
+router.get('/', async (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   try {
     const { limit, minRating, featured } = req.query;
@@ -164,7 +164,7 @@ router.get('/settings/all', async (req, res) => {
       success: true,
       settings: rows[0] || { id: 1, home_slider_limit: 10 }
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ success: false, message: 'Failed to fetch settings' });
   }
 });
@@ -184,7 +184,7 @@ router.put('/settings/all', authenticateToken, async (req, res) => {
       message: 'Testimonial settings updated',
       home_slider_limit: limitVal
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ success: false, message: 'Failed to update settings' });
   }
 });

@@ -6,9 +6,7 @@ import {
   Quote,
   MapPin,
   Sparkles,
-  Calendar,
   CheckCircle2,
-  Filter,
   MessageSquare,
   Package,
   ArrowLeft,
@@ -277,7 +275,6 @@ export default function TestimonialsPage() {
         {!isLoading && filteredList.length > 0 && (
           <div className="space-y-5">
             {filteredList.map((t, idx) => {
-              const starsCount = Math.round(Number(t.rating || 5));
               const name = t.customer_name || 'Valued Client';
               const location = t.city;
               const quote = t.review_text;

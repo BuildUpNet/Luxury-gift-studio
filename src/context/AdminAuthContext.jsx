@@ -25,8 +25,6 @@ export function AdminAuthProvider({ children }) {
     let isMounted = true;
     const currentToken = getAdminToken();
     if (!currentToken) {
-      clearLocalAuthState();
-      setIsLoading(false);
       return;
     }
 

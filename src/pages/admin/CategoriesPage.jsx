@@ -29,26 +29,30 @@ export default function CategoriesPage() {
     section_type: 'category'
   });
 
+  const loadCategoriesFromServer = async () => {
+    const token = getAdminToken();
+    const response = await fetch(API_URLS.getCategories(), {
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch categories: ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (!data.success) {
+      throw new Error(data.message || 'Failed to load categories');
+    }
+
+    return data.categories || [];
+  };
+
   const fetchCategories = async () => {
     try {
       setIsLoading(true);
       setError('');
-
-      const token = getAdminToken();
-      const response = await fetch(API_URLS.getCategories(), {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch categories: ${response.status}`);
-      }
-
-      const data = await response.json();
-      if (data.success) {
-        setCategories(data.categories || []);
-      } else {
-        throw new Error(data.message || 'Failed to load categories');
-      }
+      const list = await loadCategoriesFromServer();
+      setCategories(list);
     } catch (err) {
       console.error('Error fetching categories:', err);
       setError(err.message || 'Failed to load categories');
@@ -58,7 +62,22 @@ export default function CategoriesPage() {
   };
 
   useEffect(() => {
-    fetchCategories();
+    let isMounted = true;
+    async function init() {
+      try {
+        const list = await loadCategoriesFromServer();
+        if (isMounted) setCategories(list);
+      } catch (err) {
+        console.error('Error fetching categories:', err);
+        if (isMounted) setError(err.message || 'Failed to load categories');
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+    init();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const topLevelCategories = categories.filter((c) => c.parent_id === null);
