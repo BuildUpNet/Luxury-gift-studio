@@ -19,13 +19,18 @@ export default function Testimonials() {
     const cached = getCachedData(CACHE_KEYS.TESTIMONIALS, null);
     return Array.isArray(cached) ? cached.length : 0;
   });
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [hoveredCardIdx, setHoveredCardIdx] = useState(null);
+  const [virtualIndex, setVirtualIndex] = useState(0);
+  const [hoveredSlotPos, setHoveredSlotPos] = useState(null);
+  const [isCarouselHovered, setIsCarouselHovered] = useState(false);
+  const [isManualPaused, setIsManualPaused] = useState(false);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
 
   const touchStartXRef = useRef(null);
   const touchEndXRef = useRef(null);
   const autoPlayTimerRef = useRef(null);
+  const manualPauseTimerRef = useRef(null);
 
   // Resize listener for responsive mobile vs full-screen view
   useEffect(() => {
@@ -44,7 +49,7 @@ export default function Testimonials() {
         const res = await apiService.getTestimonials({ featured: 1 });
         if (res?.success && Array.isArray(res.testimonials) && isMounted) {
           setTestimonials(res.testimonials);
-          setActiveIndex((prev) => (res.testimonials.length > 0 ? prev % res.testimonials.length : 0));
+          setVirtualIndex((prev) => (res.testimonials.length > 0 ? prev : 0));
           setTotalCount(
             res.total_count !== undefined ? Number(res.total_count) : res.testimonials.length
           );
@@ -73,84 +78,110 @@ export default function Testimonials() {
 
   const total = testimonials.length;
 
-  const nextSlide = useCallback(() => {
-    if (total <= 1) return;
-    setActiveIndex((prev) => (prev + 1) % total);
-  }, [total]);
+  const pauseAutoPlayTemporarily = useCallback(() => {
+    setIsManualPaused(true);
+    if (autoPlayTimerRef.current) {
+      clearInterval(autoPlayTimerRef.current);
+      autoPlayTimerRef.current = null;
+    }
+    if (manualPauseTimerRef.current) {
+      clearTimeout(manualPauseTimerRef.current);
+    }
+    manualPauseTimerRef.current = setTimeout(() => {
+      setIsManualPaused(false);
+    }, 8000);
+  }, []);
 
-  const prevSlide = useCallback(() => {
-    if (total <= 1) return;
-    setActiveIndex((prev) => (prev - 1 + total) % total);
-  }, [total]);
+  useEffect(() => {
+    return () => {
+      if (manualPauseTimerRef.current) clearTimeout(manualPauseTimerRef.current);
+    };
+  }, []);
 
-  // Timely Continuous Auto-play Slider (slides every 3.5 seconds, pauses when hovering any card)
+  const nextSlide = useCallback((isManual = false) => {
+    if (total <= 1) return;
+    if (isManual) pauseAutoPlayTemporarily();
+    setVirtualIndex((prev) => prev + 1);
+  }, [total, pauseAutoPlayTemporarily]);
+
+  const prevSlide = useCallback((isManual = false) => {
+    if (total <= 1) return;
+    if (isManual) pauseAutoPlayTemporarily();
+    setVirtualIndex((prev) => prev - 1);
+  }, [total, pauseAutoPlayTemporarily]);
+
+  // Auto-play Slider (slides every 4s only when user is not hovering, dragging, or manually navigating)
   useEffect(() => {
     if (total <= 1) return;
-    if (hoveredCardIdx !== null) {
-      if (autoPlayTimerRef.current) clearInterval(autoPlayTimerRef.current);
+    if (hoveredSlotPos !== null || isCarouselHovered || isManualPaused || isDragging) {
+      if (autoPlayTimerRef.current) {
+        clearInterval(autoPlayTimerRef.current);
+        autoPlayTimerRef.current = null;
+      }
       return;
     }
 
     autoPlayTimerRef.current = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % total);
-    }, 3500);
+      setVirtualIndex((prev) => prev + 1);
+    }, 4000);
 
     return () => {
-      if (autoPlayTimerRef.current) clearInterval(autoPlayTimerRef.current);
+      if (autoPlayTimerRef.current) {
+        clearInterval(autoPlayTimerRef.current);
+        autoPlayTimerRef.current = null;
+      }
     };
-  }, [total, hoveredCardIdx]);
+  }, [total, hoveredSlotPos, isCarouselHovered, isManualPaused, isDragging]);
 
-  // Touch Swipe handlers for mobile devices
+  // Touch Swipe handlers with live horizontal drag feedback
   const handleTouchStart = (e) => {
     touchStartXRef.current = e.touches[0].clientX;
+    touchEndXRef.current = e.touches[0].clientX;
+    setIsDragging(true);
+    setDragOffsetX(0);
   };
 
   const handleTouchMove = (e) => {
-    touchEndXRef.current = e.touches[0].clientX;
+    if (touchStartXRef.current === null) return;
+    const currentX = e.touches[0].clientX;
+    touchEndXRef.current = currentX;
+    setDragOffsetX(currentX - touchStartXRef.current);
   };
 
   const handleTouchEnd = () => {
-    if (!touchStartXRef.current || !touchEndXRef.current) return;
-    const diff = touchStartXRef.current - touchEndXRef.current;
-    if (Math.abs(diff) > 40) {
-      if (diff > 0) {
-        nextSlide();
-      } else {
-        prevSlide();
+    if (touchStartXRef.current !== null && touchEndXRef.current !== null) {
+      const diff = touchStartXRef.current - touchEndXRef.current;
+      if (Math.abs(diff) > 40) {
+        if (diff > 0) {
+          nextSlide(true);
+        } else {
+          prevSlide(true);
+        }
       }
     }
     touchStartXRef.current = null;
     touchEndXRef.current = null;
+    setIsDragging(false);
+    setDragOffsetX(0);
   };
 
   if (total === 0) return null;
 
-  const safeActiveIndex = activeIndex % total;
+  const safeActiveIndex = ((virtualIndex % total) + total) % total;
 
-  // For Desktop/Full Screen: Determine the 3 items to show centered: [left, center/active, right]
-  const getVisibleCards = () => {
-    if (total === 1) {
-      return [{ item: testimonials[0], position: 'center', index: 0 }];
+  const goToSlide = (targetIdx) => {
+    if (total <= 1) return;
+    pauseAutoPlayTemporarily();
+    let delta = targetIdx - safeActiveIndex;
+    if (delta > total / 2) delta -= total;
+    if (delta < -total / 2) delta += total;
+    if (delta !== 0) {
+      setVirtualIndex((prev) => prev + delta);
     }
-    if (total === 2) {
-      return [
-        { item: testimonials[safeActiveIndex], position: 'center', index: safeActiveIndex },
-        { item: testimonials[(safeActiveIndex + 1) % 2], position: 'right', index: (safeActiveIndex + 1) % 2 }
-      ];
-    }
-    const leftIdx = (safeActiveIndex - 1 + total) % total;
-    const centerIdx = safeActiveIndex;
-    const rightIdx = (safeActiveIndex + 1) % total;
-
-    return [
-      { item: testimonials[leftIdx], position: 'left', index: leftIdx },
-      { item: testimonials[centerIdx], position: 'center', index: centerIdx },
-      { item: testimonials[rightIdx], position: 'right', index: rightIdx }
-    ];
   };
 
-  const visibleCards = getVisibleCards();
-  const currentMobileCard = testimonials[safeActiveIndex] || testimonials[0];
+  const mobileOffsets = total === 1 ? [0] : [-1, 0, 1];
+  const desktopOffsets = total === 1 ? [0] : total === 2 ? [-1, 0, 1, 2] : [-2, -1, 0, 1, 2];
 
   return (
     <section
@@ -187,7 +218,12 @@ export default function Testimonials() {
 
         {/* Carousel Slider */}
         <div
-          className="relative max-w-5xl mx-auto px-2 sm:px-10"
+          className="relative max-w-5xl mx-auto px-2 sm:px-10 touch-pan-y"
+          onMouseEnter={() => setIsCarouselHovered(true)}
+          onMouseLeave={() => {
+            setIsCarouselHovered(false);
+            setHoveredSlotPos(null);
+          }}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
@@ -197,7 +233,7 @@ export default function Testimonials() {
           {total > 1 && (
             <button
               type="button"
-              onClick={prevSlide}
+              onClick={() => prevSlide(true)}
               className="absolute -left-2 sm:-left-4 md:-left-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1C3024] border border-[#2D4737] hover:border-[#D4AF37] hover:bg-[#D4AF37] text-white hover:text-stone-950 shadow-2xl flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 active:scale-95"
               aria-label="Previous review"
             >
@@ -209,7 +245,7 @@ export default function Testimonials() {
           {total > 1 && (
             <button
               type="button"
-              onClick={nextSlide}
+              onClick={() => nextSlide(true)}
               className="absolute -right-2 sm:-right-4 md:-right-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1C3024] border border-[#2D4737] hover:border-[#D4AF37] hover:bg-[#D4AF37] text-white hover:text-stone-950 shadow-2xl flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 active:scale-95"
               aria-label="Next review"
             >
@@ -218,68 +254,90 @@ export default function Testimonials() {
           )}
 
           {/* ============================================================== */}
-          {/* MOBILE VIEW: Clean Single-Card Display (under 640px) */}
+          {/* MOBILE VIEW: Real Horizontal Sliding Single-Card Track (<640px) */}
           {/* ============================================================== */}
           {isMobile ? (
-            <div className="pt-6 pb-4 flex justify-center px-2">
-              <div
-                key={currentMobileCard.id}
-                className="w-full max-w-[320px] min-h-[340px] bg-white rounded-2xl p-6 flex flex-col justify-between shadow-[0_16px_36px_rgba(0,0,0,0.4)] border-2 border-[#D4AF37] transition-all duration-300"
-              >
-                <div>
-                  <div className="h-16 flex items-center justify-center mb-3">
-                    <img
-                      src={currentMobileCard.product_image_url ? resolveImageUrl(currentMobileCard.product_image_url) : '/images/modi_logo_transparent.png'}
-                      alt={currentMobileCard.company_name || `${currentMobileCard.customer_name} Gift`}
-                      className="max-h-16 max-w-[180px] w-auto h-auto object-contain rounded-lg shadow-2xs"
-                      onError={(e) => {
-                        e.currentTarget.src = '/images/modi_logo_transparent.png';
-                      }}
-                    />
-                  </div>
+            <div className="relative h-[380px] flex items-center justify-center overflow-hidden px-2">
+              {mobileOffsets.map((offset) => {
+                const slotPos = virtualIndex + offset;
+                const itemIndex = ((slotPos % total) + total) % total;
+                const card = testimonials[itemIndex];
+                const isCenter = offset === 0;
 
-                  <div className="font-serif text-4xl font-black text-stone-800 leading-none mb-2 select-none">
-                    “
-                  </div>
+                return (
+                  <div
+                    key={slotPos}
+                    style={{
+                      transform: `translateX(calc(${offset * 108}% + ${dragOffsetX}px)) scale(${isCenter ? 1 : 0.94})`,
+                      willChange: 'transform, opacity',
+                      transition: isDragging
+                        ? 'none'
+                        : 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms cubic-bezier(0.22, 1, 0.36, 1)'
+                    }}
+                    className={`absolute w-[min(320px,calc(100%-16px))] min-h-[340px] bg-white rounded-2xl p-6 flex flex-col justify-between shadow-[0_16px_36px_rgba(0,0,0,0.4)] border-2 border-[#D4AF37] ${
+                      isCenter ? 'opacity-100 z-20 pointer-events-auto' : 'opacity-0 z-10 pointer-events-none'
+                    }`}
+                  >
+                    <div>
+                      <div className="h-16 flex items-center justify-center mb-3">
+                        <img
+                          src={card.product_image_url ? resolveImageUrl(card.product_image_url) : '/images/modi_logo_transparent.png'}
+                          alt={card.company_name || `${card.customer_name} Gift`}
+                          className="max-h-16 max-w-[180px] w-auto h-auto object-contain rounded-lg shadow-2xs"
+                          onError={(e) => {
+                            e.currentTarget.src = '/images/modi_logo_transparent.png';
+                          }}
+                        />
+                      </div>
 
-                  <p className="text-stone-700 text-xs leading-relaxed font-normal text-left m-0">
-                    {currentMobileCard.review_text}
-                  </p>
-                </div>
+                      <div className="font-serif text-4xl font-black text-stone-800 leading-none mb-2 select-none">
+                        “
+                      </div>
 
-                <div className="pt-4 border-t border-stone-100 flex items-center gap-3 mt-4">
-                  {currentMobileCard.avatar_url ? (
-                    <img
-                      src={resolveImageUrl(currentMobileCard.avatar_url)}
-                      alt={currentMobileCard.customer_name}
-                      className="w-10 h-10 rounded-full object-cover border border-stone-200 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-[#182C20] text-[#D4AF37] border border-[#D4AF37]/50 flex items-center justify-center font-serif font-bold text-xs shrink-0">
-                      {currentMobileCard.customer_name ? currentMobileCard.customer_name.substring(0, 2).toUpperCase() : 'MC'}
+                      <p className="text-stone-700 text-xs leading-relaxed font-normal text-left m-0">
+                        {card.review_text}
+                      </p>
                     </div>
-                  )}
 
-                  <div className="min-w-0 flex-1 text-left">
-                    <div className="flex items-center gap-1.5">
-                      <h4 className="font-bold text-xs text-stone-900 truncate leading-snug m-0">
-                        {currentMobileCard.customer_name}
-                      </h4>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <div className="pt-4 border-t border-stone-100 flex items-center gap-3 mt-4">
+                      {card.avatar_url ? (
+                        <img
+                          src={resolveImageUrl(card.avatar_url)}
+                          alt={card.customer_name}
+                          className="w-10 h-10 rounded-full object-cover border border-stone-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-[#182C20] text-[#D4AF37] border border-[#D4AF37]/50 flex items-center justify-center font-serif font-bold text-xs shrink-0">
+                          {card.customer_name ? card.customer_name.substring(0, 2).toUpperCase() : 'MC'}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1 text-left">
+                        <div className="flex items-center gap-1.5">
+                          <h4 className="font-bold text-xs text-stone-900 truncate leading-snug m-0">
+                            {card.customer_name}
+                          </h4>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        </div>
+                        <p className="text-[11px] text-stone-400 font-medium truncate mt-0.5 m-0">
+                          {card.designation || (card.occasion && card.city ? `${card.occasion} • ${card.city}` : card.occasion || card.city || 'Verified Buyer')}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-[11px] text-stone-400 font-medium truncate mt-0.5 m-0">
-                      {currentMobileCard.designation || (currentMobileCard.occasion && currentMobileCard.city ? `${currentMobileCard.occasion} • ${currentMobileCard.city}` : currentMobileCard.occasion || currentMobileCard.city || 'Verified Buyer')}
-                    </p>
                   </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
           ) : (
             /* ============================================================== */
-            /* FULL SCREEN / DESKTOP VIEW: 3-Card Overlapping Layout */
+            /* FULL SCREEN / DESKTOP VIEW: Sliding 3-Card Overlapping Stage */
             /* ============================================================== */
-            <div className="pt-8 pb-4 flex items-center justify-center -space-x-2 sm:-space-x-4 md:-space-x-5 relative">
-              {visibleCards.map(({ item, position, index }) => {
+            <div className="relative h-[400px] sm:h-[430px] pt-8 pb-4 flex items-center justify-center">
+              {desktopOffsets.map((offset) => {
+                const slotPos = virtualIndex + offset;
+                const itemIndex = ((slotPos % total) + total) % total;
+                const item = testimonials[itemIndex];
+
                 const name = item.customer_name || 'Valued Client';
                 const company = item.company_name;
                 const role = item.designation || (item.occasion && item.city ? `${item.occasion} • ${item.city}` : item.occasion || item.city || 'Verified Buyer');
@@ -287,40 +345,62 @@ export default function Testimonials() {
                 const avatar = item.avatar_url ? resolveImageUrl(item.avatar_url) : null;
                 const brandLogo = item.product_image_url ? resolveImageUrl(item.product_image_url) : '/images/modi_logo_transparent.png';
 
-                // Center card is naturally elevated; on hover, any card lifts up prominently
-                const isCenter = position === 'center';
-                const isCardHovered = hoveredCardIdx === index;
-                const isElevated = isCardHovered || (isCenter && hoveredCardIdx === null);
+                const isVisible =
+                  total === 1
+                    ? offset === 0
+                    : total === 2
+                      ? offset === 0 || offset === 1
+                      : offset >= -1 && offset <= 1;
 
-                // Responsive visibility & z-index stacking (center card is on top unless another is hovered)
-                const zIndexClass = isCardHovered ? 'z-30' : isCenter ? 'z-20' : 'z-10';
+                const isCenter = offset === 0;
+                const isCardHovered = hoveredSlotPos === slotPos;
+                const isElevated = isVisible && (isCardHovered || (isCenter && hoveredSlotPos === null));
 
-                // Maintain natural, uniform padding across all cards without excessive left offset
+                const zIndexClass = !isVisible ? 'z-0' : isCardHovered ? 'z-30' : isCenter ? 'z-20' : 'z-10';
+
                 let paddingClasses = 'p-6 sm:p-7';
-                if (position === 'right') {
+                if (offset === 1) {
                   paddingClasses = 'py-6 sm:py-7 pl-7 sm:pl-8 pr-6 sm:pr-7';
                 }
 
+                const translateXPercent = total === 2 ? (offset - 0.5) * 93 : offset * 93;
+                const translateY = isElevated ? '-24px' : '0px';
+                const scale = !isVisible ? 0.88 : isElevated ? 1.05 : 0.95;
+
                 return (
                   <div
-                    key={`${item.id}-${position}`}
+                    key={slotPos}
                     onClick={() => {
-                      if (!isCenter) setActiveIndex(index);
+                      if (!isCenter && isVisible) {
+                        pauseAutoPlayTemporarily();
+                        setVirtualIndex(slotPos);
+                      }
                     }}
-                    onMouseEnter={() => setHoveredCardIdx(index)}
-                    onMouseLeave={() => setHoveredCardIdx(null)}
+                    onMouseEnter={() => {
+                      if (isVisible) setHoveredSlotPos(slotPos);
+                    }}
+                    onMouseLeave={() => setHoveredSlotPos(null)}
+                    style={{
+                      transform: `translateX(calc(${translateXPercent}% + ${dragOffsetX}px)) translateY(${translateY}) scale(${scale})`,
+                      willChange: 'transform, opacity',
+                      transition: isDragging
+                        ? 'none'
+                        : 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 450ms ease, border-color 450ms ease'
+                    }}
                     className={`
-                      w-full max-w-[310px] sm:max-w-[340px] md:max-w-[360px]
+                      absolute
+                      w-[clamp(220px,31vw,360px)]
                       min-h-[320px] sm:min-h-[350px]
                       bg-white rounded-xl sm:rounded-2xl
                       ${paddingClasses}
                       flex flex-col justify-between
-                      transition-all duration-500 ease-out
-                      cursor-pointer select-none
+                      select-none
                       ${zIndexClass}
-                      ${isElevated
-                        ? '-translate-y-6 sm:-translate-y-8 shadow-[0_24px_50px_-12px_rgba(0,0,0,0.5)] border-2 border-[#D4AF37] scale-100 sm:scale-105'
-                        : 'translate-y-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] border border-stone-200/90 scale-95 opacity-90 hover:opacity-100'
+                      ${!isVisible
+                        ? 'opacity-0 pointer-events-none border border-stone-200/90'
+                        : isElevated
+                          ? 'opacity-100 cursor-pointer shadow-[0_24px_50px_-12px_rgba(0,0,0,0.5)] border-2 border-[#D4AF37]'
+                          : 'opacity-90 hover:opacity-100 cursor-pointer shadow-[0_8px_20px_rgba(0,0,0,0.18)] border border-stone-200/90'
                       }
                     `}
                   >
@@ -390,7 +470,7 @@ export default function Testimonials() {
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setActiveIndex(idx)}
+                  onClick={() => goToSlide(idx)}
                   className="p-1 border-none bg-transparent cursor-pointer transition-all duration-300"
                   aria-label={`Go to slide ${idx + 1}`}
                 >
@@ -398,8 +478,8 @@ export default function Testimonials() {
                     className="block rounded-full transition-all duration-300"
                     style={{
                       height: '6px',
-                      width: activeIndex === idx ? '24px' : '6px',
-                      backgroundColor: activeIndex === idx ? '#D4AF37' : '#2D4737'
+                      width: safeActiveIndex === idx ? '24px' : '6px',
+                      backgroundColor: safeActiveIndex === idx ? '#D4AF37' : '#2D4737'
                     }}
                   />
                 </button>
