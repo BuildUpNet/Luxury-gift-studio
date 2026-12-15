@@ -2,48 +2,20 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Sparkles,
   Upload,
-  Image as ImageIcon,
   Save,
-  CheckCircle2,
-  AlertCircle,
   Search,
-  Filter,
   Trash2,
   Phone,
   Mail,
   MapPin,
-  Calendar,
-  Clock,
   Eye,
   RefreshCw,
-  ExternalLink,
   MessageSquare,
-  Gift,
-  Building,
-  Check,
-  ChevronDown
+  Gift
 } from '../../components/FaIcons';
 import { apiService } from '../../services/api';
 import { resolveImageUrl } from '../../utils/image';
-
-const PRESET_FESTIVE_IMAGES = [
-  {
-    name: 'Luxury Hampers & Gourmet Glow',
-    url: '/images/WhatsApp_Image_2026-11-12_at_4_10_37_PM__1_-1794831265924-235183473.jpeg'
-  },
-  {
-    name: 'Festive Gold Hamper Collection',
-    url: '/images/WhatsApp_Image_2026-11-12_at_4_10_25_PM-1794815870929-710997942.jpeg'
-  },
-  {
-    name: 'Artisanal Celebrations Hamper',
-    url: '/images/WhatsApp_Image_2026-11-12_at_4_10_36_PM-1794830325866-60791254.jpeg'
-  },
-  {
-    name: 'Corporate & Gourmet Black Tie',
-    url: '/images/WhatsApp_Image_2026-11-12_at_4_10_47_PM-1794829693000-57259759.jpeg'
-  }
-];
+import { setCachedData, CACHE_KEYS } from '../../utils/cache';
 
 export default function FestiveBannerAndLeads({ onShowToast }) {
   // Banner config state
@@ -60,7 +32,6 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [filePreview, setFilePreview] = useState('');
   const [isSavingBanner, setIsSavingBanner] = useState(false);
-  const [isLoadingBanner, setIsLoadingBanner] = useState(true);
 
   // Inquiries state
   const [inquiries, setInquiries] = useState([]);
@@ -75,15 +46,13 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
   // Fetch initial banner settings and customer inquiries
   const loadData = async () => {
     try {
-      setIsLoadingBanner(true);
       const bannerRes = await apiService.getGiftingBanner();
       if (bannerRes && bannerRes.success && bannerRes.banner) {
         setBannerConfig(bannerRes.banner);
+        setCachedData(CACHE_KEYS.GIFTING_BANNER, bannerRes.banner);
       }
     } catch (err) {
       console.warn('Failed to fetch banner config:', err);
-    } finally {
-      setIsLoadingBanner(false);
     }
 
     try {
@@ -100,7 +69,29 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
   };
 
   useEffect(() => {
-    loadData();
+    let isMounted = true;
+    async function init() {
+      try {
+        const [bannerRes, inqRes] = await Promise.allSettled([
+          apiService.getGiftingBanner(),
+          apiService.getAdminGiftingInquiries()
+        ]);
+        if (!isMounted) return;
+        if (bannerRes.status === 'fulfilled' && bannerRes.value?.success && bannerRes.value.banner) {
+          setBannerConfig(bannerRes.value.banner);
+          setCachedData(CACHE_KEYS.GIFTING_BANNER, bannerRes.value.banner);
+        }
+        if (inqRes.status === 'fulfilled' && inqRes.value?.success && Array.isArray(inqRes.value.inquiries)) {
+          setInquiries(inqRes.value.inquiries);
+        }
+      } finally {
+        if (isMounted) setIsLoadingInquiries(false);
+      }
+    }
+    init();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Handle banner image file selection
@@ -116,14 +107,6 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
     setSelectedFile(file);
     const objectUrl = URL.createObjectURL(file);
     setFilePreview(objectUrl);
-  };
-
-  // Select a preset image
-  const handleSelectPreset = (presetUrl) => {
-    setSelectedFile(null);
-    setFilePreview('');
-    setBannerConfig((prev) => ({ ...prev, bg_image: presetUrl }));
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   // Save Banner Config via API
@@ -149,8 +132,10 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
       const res = await apiService.updateGiftingBanner(formData);
       if (res && res.success) {
         setBannerConfig(res.banner);
+        setCachedData(CACHE_KEYS.GIFTING_BANNER, res.banner);
         setSelectedFile(null);
         setFilePreview('');
+        if (fileInputRef.current) fileInputRef.current.value = '';
         if (onShowToast) onShowToast('Festive banner updated successfully!');
       } else {
         if (onShowToast) onShowToast(res?.message || 'Failed to update banner');
@@ -172,7 +157,7 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
         );
         if (onShowToast) onShowToast(`Lead #${inquiryId} updated to ${newStatus}`);
       }
-    } catch (err) {
+    } catch {
       if (onShowToast) onShowToast('Failed to update status');
     }
   };
@@ -188,7 +173,7 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
         setInquiries((prev) => prev.filter((item) => item.id !== inquiryId));
         if (onShowToast) onShowToast(`Inquiry #${inquiryId} deleted`);
       }
-    } catch (err) {
+    } catch {
       if (onShowToast) onShowToast('Failed to delete inquiry');
     }
   };
@@ -340,30 +325,6 @@ export default function FestiveBannerAndLeads({ onShowToast }) {
                       JPEG, PNG, WebP, AVIF up to 5MB. Saved directly in images/ folder.
                     </span>
                   </label>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Or Quick Select Festive Theme:
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {PRESET_FESTIVE_IMAGES.map((preset) => {
-                    const isSelected = bannerConfig.bg_image === preset.url && !selectedFile;
-                    return (
-                      <button
-                        key={preset.name}
-                        type="button"
-                        onClick={() => handleSelectPreset(preset.url)}
-                        className={`p-2 rounded-lg text-left text-xs transition border cursor-pointer ${isSelected
-                          ? 'bg-amber-50 border-amber-400 text-amber-900 font-semibold'
-                          : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'
-                          }`}
-                      >
-                        <div className="line-clamp-1">{preset.name}</div>
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 

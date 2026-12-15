@@ -25,7 +25,7 @@ const DEFAULT_BANNER = {
   heading: 'Curate Your Custom Gift Hamper',
   subheading: 'Celebrate Diwali, weddings, and corporate milestones with handcrafted luxury hampers tailored to your taste.',
   button_text: 'Request Custom Quote →',
-  bg_image: '/images/WhatsApp_Image_2026-11-12_at_4_10_37_PM__1_-1794831265924-235183473.jpeg',
+  bg_image: '/images/WhatsApp_Image_2026-11-12_at_4_10_25_PM-1794815870929-710997942.jpeg',
   overlay_opacity: 0.65,
   is_active: 1
 };
@@ -35,6 +35,7 @@ const DEFAULT_BANNER = {
 // Fetches active banner config & background image path for homepage
 // -------------------------------------------------------------
 router.get('/gifting-banner', async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   try {
     const [rows] = await dbPool.query(
       'SELECT id, eyebrow, heading, subheading, button_text, bg_image, overlay_opacity, is_active, updated_at FROM gifting_banner_config WHERE id = 1 LIMIT 1'
@@ -108,7 +109,8 @@ router.put('/admin/gifting-banner', authenticateToken, uploadMiddleware.single('
       finalBgImage = existingBgImage.trim();
     }
 
-    const numericOpacity = Math.max(0, Math.min(1, parseFloat(overlay_opacity) || 0.65));
+    const parsedOpacity = parseFloat(overlay_opacity);
+    const numericOpacity = Number.isFinite(parsedOpacity) ? Math.max(0, Math.min(1, parsedOpacity)) : 0.65;
     const activeState = (is_active === '0' || is_active === 0 || is_active === false) ? 0 : 1;
 
     if (prevBanner) {

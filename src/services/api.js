@@ -178,7 +178,9 @@ export const apiService = {
   }),
 
   // Gifting Banner
-  getGiftingBanner: () => apiClient(API_ENDPOINTS.GIFTING_BANNER),
+  getGiftingBanner: () => apiClient(API_ENDPOINTS.GIFTING_BANNER, {
+    cache: 'no-store'
+  }),
   updateGiftingBanner: (body) => apiClient(API_ENDPOINTS.ADMIN_GIFTING_BANNER, {
     method: 'PUT',
     body: body instanceof FormData ? body : JSON.stringify(body)

@@ -9,7 +9,7 @@ const DEFAULT_BANNER = {
   heading: 'Curate Your Custom Gift Hamper',
   subheading: 'Celebrate Diwali, weddings, and corporate milestones with handcrafted luxury hampers tailored to your taste.',
   button_text: 'Request Custom Quote →',
-  bg_image: '/images/WhatsApp_Image_2026-11-12_at_4_10_37_PM__1_-1794831265924-235183473.jpeg',
+  bg_image: '/images/WhatsApp_Image_2026-11-12_at_4_10_25_PM-1794815870929-710997942.jpeg',
   overlay_opacity: 0.65,
   is_active: 1
 };
@@ -18,6 +18,7 @@ export default function GiftingBannerSection() {
   const [bannerConfig, setBannerConfig] = useState(() => {
     return getCachedData(CACHE_KEYS.GIFTING_BANNER, DEFAULT_BANNER);
   });
+  const [imgLoadFailed, setImgLoadFailed] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -34,13 +35,14 @@ export default function GiftingBannerSection() {
   const [submitError, setSubmitError] = useState('');
   const [isHovered, setIsHovered] = useState(false);
 
-  // Fetch active banner config on mount
+  // Fetch active banner config on mount & keep synced when returning to tab
   useEffect(() => {
     let isMounted = true;
     const fetchBanner = async () => {
       try {
         const data = await apiService.getGiftingBanner();
         if (data && data.success && data.banner && isMounted) {
+          setImgLoadFailed(false);
           setBannerConfig((prev) => ({
             ...prev,
             ...data.banner
@@ -53,8 +55,19 @@ export default function GiftingBannerSection() {
     };
 
     fetchBanner();
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        fetchBanner();
+      }
+    };
+    window.addEventListener('focus', fetchBanner);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('focus', fetchBanner);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, []);
 
@@ -130,12 +143,12 @@ export default function GiftingBannerSection() {
     return null;
   }
 
-  const bgImageUrl = resolveImageUrl(
-    bannerConfig.bg_image,
-    '/images/gift_logo.jpeg'
-  );
+  const bgImageUrl = imgLoadFailed
+    ? DEFAULT_BANNER.bg_image
+    : resolveImageUrl(bannerConfig.bg_image, DEFAULT_BANNER.bg_image);
 
-  const overlayOpacity = Math.max(0, Math.min(1, parseFloat(bannerConfig.overlay_opacity) || 0.65));
+  const parsedOpacity = parseFloat(bannerConfig.overlay_opacity);
+  const overlayOpacity = Number.isFinite(parsedOpacity) ? Math.max(0, Math.min(1, parsedOpacity)) : 0.65;
 
   // Dynamic high-contrast luxury heading rendering
   const renderLuxuryHeading = (rawHeading) => {
@@ -205,15 +218,23 @@ export default function GiftingBannerSection() {
       >
         {/* Dynamic Admin-Configured Background Image */}
         <div
-          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-700 ease-out"
+          className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden transition-transform duration-700 ease-out"
           style={{
-            transform: isHovered ? 'scale(1.02)' : 'scale(1)',
-            backgroundImage: `url("${bgImageUrl}")`,
-            backgroundPosition: 'center',
-            backgroundSize: 'cover',
-            backgroundRepeat: 'no-repeat'
+            transform: isHovered ? 'scale(1.02)' : 'scale(1)'
           }}
-        />
+        >
+          <img
+            src={bgImageUrl}
+            alt=""
+            aria-hidden="true"
+            className="w-full h-full object-cover object-center"
+            onError={() => {
+              if (!imgLoadFailed) {
+                setImgLoadFailed(true);
+              }
+            }}
+          />
+        </div>
 
         {/* High-visibility luxury atmospheric overlay */}
         <div
