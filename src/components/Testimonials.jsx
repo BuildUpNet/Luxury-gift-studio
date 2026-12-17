@@ -353,8 +353,8 @@ export default function Testimonials() {
                       : offset >= -1 && offset <= 1;
 
                 const isCenter = offset === 0;
-                const isCardHovered = hoveredSlotPos === slotPos;
-                const isElevated = isVisible && (isCardHovered || (isCenter && hoveredSlotPos === null));
+                const isCardHovered = isCenter && hoveredSlotPos === slotPos;
+                const isElevated = isVisible && isCenter;
 
                 const zIndexClass = !isVisible ? 'z-0' : isCardHovered ? 'z-30' : isCenter ? 'z-20' : 'z-10';
 
@@ -377,9 +377,11 @@ export default function Testimonials() {
                       }
                     }}
                     onMouseEnter={() => {
-                      if (isVisible) setHoveredSlotPos(slotPos);
+                      if (isVisible && isCenter) setHoveredSlotPos(slotPos);
                     }}
-                    onMouseLeave={() => setHoveredSlotPos(null)}
+                    onMouseLeave={() => {
+                      if (isCenter) setHoveredSlotPos(null);
+                    }}
                     style={{
                       transform: `translateX(calc(${translateXPercent}% + ${dragOffsetX}px)) translateY(${translateY}) scale(${scale})`,
                       willChange: 'transform, opacity',

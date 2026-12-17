@@ -189,7 +189,7 @@ const Header = ({
     <header className="w-full sticky top-0 z-50 shadow-md backdrop-blur-xs" style={{ backgroundColor: '#182C20', borderBottom: '1px solid #2D4737' }}>
       <div style={{ borderBottom: '1px solid rgba(212, 175, 55, 0.15)' }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
-          
+
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -198,7 +198,7 @@ const Header = ({
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
-            
+
             <Link
               to="/"
               onClick={() => {
@@ -209,9 +209,9 @@ const Header = ({
               className="flex items-center text-left bg-transparent border-none cursor-pointer p-0 no-underline text-inherit group shrink-0"
             >
               <img
-                src="/images/modi_logo_transparent.png"
+                src="/images/modi_logo_transparent-Photoroom.png"
                 alt="Modi Creations Logo"
-                className="h-9 sm:h-11 md:h-13 w-auto object-contain shrink-0 drop-shadow-md rounded-xl transition-transform duration-300 group-hover:scale-105"
+                className="h-12 sm:h-11 md:h-14 w-auto object-contain shrink-0 drop-shadow-md rounded-xl transition-transform duration-300 group-hover:scale-105"
                 onError={(e) => {
                   e.currentTarget.src = '/images/gift_logo.jpeg';
                 }}
@@ -341,11 +341,10 @@ const Header = ({
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/contact"
-              className={`inline-flex items-center justify-center text-xs sm:text-sm font-semibold px-3 sm:px-4 py-1.5 sm:py-2 rounded-full transition-all duration-200 no-underline cursor-pointer border shrink-0 ${
-                isContactActive
+              className={`inline-flex items-center justify-center text-xs sm:text-sm font-semibold px-3 sm:px-4 py-1.5 sm:py-2 rounded-full transition-all duration-200 no-underline cursor-pointer border shrink-0 ${isContactActive
                   ? 'bg-[#D4AF37] text-stone-900 border-[#D4AF37] shadow-xs'
                   : 'bg-[#223B2D] hover:bg-[#D4AF37] text-[#E4EFE7] hover:text-stone-900 border-[#2D4737] hover:border-[#D4AF37] shadow-2xs'
-              }`}
+                }`}
             >
               Contact Us
             </Link>
@@ -462,11 +461,10 @@ const Header = ({
                         setActiveDropdown(null);
                         setIsMobileMenuOpen(false);
                       }}
-                      className={`nav-category-link inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-[13px] xl:text-[14px] tracking-wide font-bold capitalize transition-all duration-300 cursor-pointer no-underline border ${
-                        isActive
+                      className={`nav-category-link inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-[13px] xl:text-[14px] tracking-wide font-bold capitalize transition-all duration-300 cursor-pointer no-underline border ${isActive
                           ? 'active text-[#15241B] font-extrabold bg-[#D4AF37] border-[#D4AF37] shadow-sm'
                           : 'text-[#15241B] hover:text-[#15241B] hover:bg-[#D4AF37] hover:border-[#D4AF37] border-transparent font-bold'
-                      }`}
+                        }`}
                     >
                       <span className="relative">
                         {cat.name}
@@ -474,9 +472,8 @@ const Header = ({
                       </span>
                       {hasSubcats && (
                         <ChevronDown
-                          className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                            isOpen ? 'rotate-180 text-[#15241B]' : 'text-[#15241B] group-hover:rotate-180'
-                          }`}
+                          className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#15241B]' : 'text-[#15241B] group-hover:rotate-180'
+                            }`}
                         />
                       )}
                     </Link>
@@ -520,17 +517,15 @@ const Header = ({
                   <button
                     type="button"
                     onClick={() => setIsExpanded(!isExpanded)}
-                    className={`inline-flex items-center gap-1.5 text-xs tracking-wider font-semibold uppercase px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer border ${
-                      isExpanded
+                    className={`inline-flex items-center gap-1.5 text-xs tracking-wider font-semibold uppercase px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer border ${isExpanded
                         ? 'bg-[#D4AF37] text-stone-900 border-[#D4AF37] shadow-xs'
                         : 'bg-stone-200/70 text-stone-800 hover:text-stone-900 hover:bg-[#D4AF37] border-stone-300 hover:border-[#D4AF37]'
-                    }`}
+                      }`}
                   >
                     <span>{isExpanded ? 'Close' : 'View All'}</span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-300 ${
-                        isExpanded ? 'rotate-180 text-stone-900' : 'text-stone-600'
-                      }`}
+                      className={`w-3.5 h-3.5 transition-transform duration-300 ${isExpanded ? 'rotate-180 text-stone-900' : 'text-stone-600'
+                        }`}
                     />
                   </button>
                 </li>
@@ -541,11 +536,10 @@ const Header = ({
 
         {hasOverflow && (
           <div
-            className={`absolute top-full left-0 w-full z-40 border-b border-[#2D4737] shadow-xl transition-all duration-300 ease-in-out ${
-              isExpanded
+            className={`absolute top-full left-0 w-full z-40 border-b border-[#2D4737] shadow-xl transition-all duration-300 ease-in-out ${isExpanded
                 ? 'opacity-100 translate-y-0 pointer-events-auto visible'
                 : 'opacity-0 -translate-y-2 pointer-events-none invisible'
-            }`}
+              }`}
             style={{ backgroundColor: '#182C20' }}
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
@@ -577,20 +571,18 @@ const Header = ({
                           setActiveDropdown(null);
                           setIsMobileMenuOpen(false);
                         }}
-                        className={`nav-category-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium tracking-wide capitalize transition-all duration-200 cursor-pointer no-underline border ${
-                          isActive
+                        className={`nav-category-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium tracking-wide capitalize transition-all duration-200 cursor-pointer no-underline border ${isActive
                             ? 'bg-[#D4AF37] text-stone-900 border-[#D4AF37] shadow-sm font-semibold'
                             : 'bg-[#223B2D] text-white border-[#2D4737] hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-stone-900 hover:shadow-xs'
-                        }`}
+                          }`}
                       >
                         <span className="font-medium relative">
                           {cat.name}
                         </span>
                         {hasSubcats && (
                           <ChevronDown
-                            className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                              isOpen ? 'rotate-180 text-stone-900' : 'text-[#8EA696] group-hover:rotate-180 group-hover:text-stone-900'
-                            }`}
+                            className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180 text-stone-900' : 'text-[#8EA696] group-hover:rotate-180 group-hover:text-stone-900'
+                              }`}
                           />
                         )}
                       </Link>
