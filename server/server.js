@@ -104,6 +104,17 @@ app.use(express.urlencoded({ extended: true }));
 const uploadsDir = process.env.UPLOAD_DIR || path.join(__dirname, '../public');
 app.use(express.static(uploadsDir));
 
+// Prevent browser/CDN caching on all dynamic API responses
+app.use('/api', (req, res, next) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+    'Surrogate-Control': 'no-store'
+  });
+  next();
+});
+
 // API routes
 app.use('/api/admin', authRoutes);
 app.use('/api/products', productsRoutes);

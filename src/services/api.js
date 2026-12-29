@@ -30,6 +30,7 @@ export async function apiClient(endpoint, options = {}) {
   }
 
   const response = await fetch(url, {
+    cache: 'no-store',
     ...options,
     headers
   });

@@ -247,7 +247,7 @@ h1, h2, h3, h4, .font-heading {
 }
 
 .hero-ken-burns {
-  animation: kenBurnsZoom 6s ease-out forwards;
+  animation: kenBurnsZoom 10s ease-out forwards;
 }
 
 @keyframes heroSlideUp {

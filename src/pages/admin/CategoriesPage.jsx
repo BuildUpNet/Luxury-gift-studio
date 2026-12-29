@@ -32,6 +32,7 @@ export default function CategoriesPage() {
   const loadCategoriesFromServer = async () => {
     const token = getAdminToken();
     const response = await fetch(API_URLS.getCategories(), {
+      cache: 'no-store',
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     });
 

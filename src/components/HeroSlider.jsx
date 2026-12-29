@@ -41,14 +41,14 @@ const HeroSlider = ({ onExploreClick }) => {
     };
   }, []);
 
-  // Auto-advance slides every 6 seconds
+  // Auto-advance slides every 10 seconds
   useEffect(() => {
     if (slides.length <= 1) return;
-    const timer = setInterval(() => {
+    const timer = setTimeout(() => {
       setCurrentSlide((prev) => (prev >= slides.length - 1 ? 0 : prev + 1));
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [slides.length]);
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [slides.length, currentSlide]);
 
   const handlePrev = () => {
     setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
