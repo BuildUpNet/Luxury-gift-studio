@@ -177,15 +177,15 @@ export default function HomeDecorPage({
       />
 
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav className="flex items-center gap-2 text-xs text-gray-500">
-            <Link to="/" className="hover:text-black transition no-underline text-gray-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-[15px] text-gray-500 overflow-x-auto">
+            <Link to="/" className="hover:text-black transition no-underline text-gray-500 whitespace-nowrap">
               Home
             </Link>
-            <ChevronRight className="w-3 h-3 text-gray-400" />
-            <span className="text-gray-400">Collections</span>
-            <ChevronRight className="w-3 h-3 text-gray-400" />
-            <span className="text-gray-900 font-semibold">Home Decor</span>
+            <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            <span className="text-gray-400 whitespace-nowrap">Collections</span>
+            <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            <span className="text-gray-900 font-semibold whitespace-nowrap">Home Decor</span>
           </nav>
         </div>
       </div>

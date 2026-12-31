@@ -214,18 +214,18 @@ export default function ProductDetailPage() {
       <Header />
 
       <div className="border-b border-[#2D4737] bg-[#182C20]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav className="flex items-center gap-2 text-xs sm:text-sm text-stone-400 overflow-x-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-[15px] text-stone-400 overflow-x-auto">
             <Link to="/" className="hover:text-[#D4AF37] transition font-medium whitespace-nowrap">
               Home
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+            <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
             <Link to="/category" className="hover:text-[#D4AF37] transition font-medium whitespace-nowrap">
               Categories
             </Link>
             {parentCategory && (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
                 <Link
                   to={`/category/${parentCategory.slug || parentCategory.id}`}
                   className="hover:text-[#D4AF37] transition font-medium whitespace-nowrap capitalize text-stone-400"
@@ -236,7 +236,7 @@ export default function ProductDetailPage() {
             )}
             {directCategory ? (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
                 <Link
                   to={`/category/${directCategory.slug || directCategory.id}`}
                   className="hover:text-[#D4AF37] transition font-medium whitespace-nowrap capitalize text-stone-400"
@@ -246,12 +246,12 @@ export default function ProductDetailPage() {
               </>
             ) : product?.category ? (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-                <span className="text-stone-400 capitalize">{product.category}</span>
+                <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
+                <span className="text-stone-400 capitalize whitespace-nowrap">{product.category}</span>
               </>
             ) : null}
-            <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-            <span className="text-[#D4AF37] font-semibold truncate max-w-xs sm:max-w-md">
+            <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
+            <span className="text-[#D4AF37] font-semibold truncate max-w-xs sm:max-w-md whitespace-nowrap">
               {product?.title || 'Product'}
             </span>
           </nav>

@@ -137,16 +137,16 @@ export default function DiwaliHampersPage({
         activeCategory="diwali"
       />
 
-      <div className="bg-[#faf9f6] border-b border-gray-100 py-3">
+      <div className="bg-[#faf9f6] border-b border-gray-100 py-3.5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex items-center gap-2 text-xs text-gray-500">
-            <Link to="/" className="hover:text-black transition">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-[15px] text-gray-500 overflow-x-auto">
+            <Link to="/" className="hover:text-black transition whitespace-nowrap">
               Home
             </Link>
-            <ChevronRight className="w-3 h-3 text-gray-400" />
-            <span className="text-gray-400">Collections</span>
-            <ChevronRight className="w-3 h-3 text-gray-400" />
-            <span className="text-gray-900 font-medium">Diwali Gift Hampers</span>
+            <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            <span className="text-gray-400 whitespace-nowrap">Collections</span>
+            <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            <span className="text-gray-900 font-medium whitespace-nowrap">Diwali Gift Hampers</span>
           </nav>
         </div>
       </div>

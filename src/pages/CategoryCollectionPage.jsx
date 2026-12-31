@@ -522,11 +522,11 @@ export default function CategoryCollectionPage() {
 
       <div className="border-b border-[#2D4737] bg-[#182C20]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-          <nav className="flex items-center gap-2 text-xs sm:text-sm text-stone-400 overflow-x-auto">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-[15px] text-stone-400 overflow-x-auto">
             <Link to="/" className="hover:text-[#D4AF37] transition font-medium whitespace-nowrap">
               Home
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+            <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
             <Link
               to="/category"
               className={`hover:text-[#D4AF37] transition font-medium whitespace-nowrap ${
@@ -537,7 +537,7 @@ export default function CategoryCollectionPage() {
             </Link>
             {!isAllCategories && category?.parent_id && (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
                 <Link
                   to={`/category/${allCategories.find((c) => String(c.id) === String(category.parent_id))?.slug || category.parent_id}`}
                   className="hover:text-[#D4AF37] transition font-medium whitespace-nowrap text-stone-400 capitalize"
@@ -548,7 +548,7 @@ export default function CategoryCollectionPage() {
             )}
             {!isAllCategories && (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
                 <span className="text-[#D4AF37] font-semibold capitalize whitespace-nowrap">
                   {category?.name || slug}
                 </span>

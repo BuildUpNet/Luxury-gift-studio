@@ -274,19 +274,19 @@ export default function OccasionPage() {
 
       <main className="flex-1 w-full">
         <div className="border-b border-[#2D4737] bg-[#182C20]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-            <nav className="flex items-center gap-1.5 text-xs text-stone-400 font-medium">
-              <Link to="/" className="text-stone-400 hover:text-[#D4AF37] transition no-underline">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-[15px] text-stone-400 font-medium overflow-x-auto">
+              <Link to="/" className="text-stone-400 hover:text-[#D4AF37] transition whitespace-nowrap no-underline">
                 Home
               </Link>
-              <ChevronRight className="w-3.5 h-3.5 text-stone-500" />
-              <Link to="/occasion" className={`transition no-underline ${isAllOccasions ? 'text-[#D4AF37] font-semibold' : 'text-stone-400 hover:text-[#D4AF37]'}`}>
+              <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
+              <Link to="/occasion" className={`transition whitespace-nowrap no-underline ${isAllOccasions ? 'text-[#D4AF37] font-semibold' : 'text-stone-400 hover:text-[#D4AF37]'}`}>
                 Occasions
               </Link>
               {!isAllOccasions && occasion && (
                 <>
-                  <ChevronRight className="w-3.5 h-3.5 text-stone-500" />
-                  <span className="text-[#D4AF37] font-semibold truncate capitalize">
+                  <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
+                  <span className="text-[#D4AF37] font-semibold truncate capitalize whitespace-nowrap">
                     {occasion.name}
                   </span>
                 </>
@@ -521,24 +521,24 @@ export default function OccasionPage() {
                   </Link>
                 </div>
               ) : products.length === 0 ? (
-                <div className="bg-[#182C20] rounded-xl border border-[#2D4737] p-12 text-center max-w-lg mx-auto">
-                  <CalendarHeart className="w-12 h-12 text-[#D4AF37] mx-auto mb-3" />
-                  <h3 className="font-serif text-lg font-bold text-white mb-1.5">
+                <div className="bg-[#182C20] rounded-xl border border-[#2D4737] p-10 sm:p-12 text-center max-w-xl mx-auto">
+                  <CalendarHeart className="w-12 h-12 text-[#D4AF37] mx-auto mb-3.5" />
+                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-white mb-2.5">
                     New Curations Coming Soon
                   </h3>
-                  <p className="text-xs text-stone-300 leading-relaxed mb-6">
+                  <p className="text-sm sm:text-[15px] text-stone-200 leading-relaxed mb-6 max-w-md mx-auto">
                     We are currently crafting and assembling exclusive gift hampers for this occasion. Explore our complete collection or request a custom hamper!
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                     <Link
                       to="/category"
-                      className="px-5 py-2.5 bg-gradient-to-r from-[#D4AF37] to-[#C59D5F] text-stone-950 font-bold text-xs rounded-xl shadow-sm transition hover:opacity-90 no-underline"
+                      className="px-5 py-2.5 bg-gradient-to-r from-[#D4AF37] to-[#C59D5F] text-stone-950 font-bold text-xs sm:text-sm rounded-xl shadow-sm transition hover:opacity-90 no-underline"
                     >
                       Browse All Categories
                     </Link>
                     <Link
                       to="/contact"
-                      className="px-5 py-2.5 bg-[#223B2D] border border-[#2D4737] text-white text-xs font-semibold rounded-xl hover:border-[#D4AF37] transition no-underline"
+                      className="px-5 py-2.5 bg-[#223B2D] border border-[#2D4737] text-white text-xs sm:text-sm font-semibold rounded-xl hover:border-[#D4AF37] transition no-underline"
                     >
                       Custom Hamper Inquiry
                     </Link>

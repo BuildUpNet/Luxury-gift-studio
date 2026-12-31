@@ -145,11 +145,11 @@ export default function AboutPage() {
       {/* Top Left-Aligned Breadcrumb Bar (matching category pages) */}
       <div className="border-b border-[#2D4737] bg-[#182C20]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-stone-400 overflow-x-auto">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-[15px] text-stone-400 overflow-x-auto">
             <Link to="/" className="hover:text-[#D4AF37] transition font-medium whitespace-nowrap no-underline text-stone-300">
               Home
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+            <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
             <span className="text-[#D4AF37] font-semibold whitespace-nowrap">
               Company's Profile
             </span>
